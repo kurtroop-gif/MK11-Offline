@@ -1,53 +1,55 @@
+[English](README.md) | [Русский](README.ru.md)
+
 # MK11 Offline · T57
 
-Исходный код неофициального офлайн-плагина для Mortal Kombat 11 на PS4, CUSA11379. Целевая версия игры 1.30 с модифицированным комплектом 1.31. Репозиторий предназначен для проверки кода, самостоятельной сборки и совместной разработки. Игра, модифицированный патч, DLC, сохранения и ключи подписи сюда не входят.
+Source code for an unofficial GoldHEN plugin that enables offline play in Mortal Kombat 11 on PS4 (CUSA11379). It targets game version 1.30 with the modified 1.31 package. This repository supports code review, local builds and contributions. It excludes the game, modified patch, DLC, saves and signing keys.
 
-**Для игроков** — [как работает плагин, что он сохраняет, как отключить OTA и удалить PRX](TRANSPARENCY.md). В T57 исправлены таймер отправки ответа локального сервера и обработка неудачной ковки.
+**For players** — [How the plugin works, what it saves, how to disable OTA updates and how to remove the PRX](TRANSPARENCY.md) (in Russian). T57 fixes the local server’s response timeout and the handling of failed Forge attempts.
 
-## Проверить имеющийся файл
+## Verify an existing file
 
-Проверка SHA-256 не запускает плагин и не требует подключения к PS4. Сравните контрольную сумму также с источником, которому доверяете. Для проверки подписи пакета дополнительно нужен Python-пакет cryptography.
+You can check the SHA-256 digest without loading the plugin or connecting to a PS4. Cross-check the digest against a trusted source. Verifying the OTA package signature also requires the Python package cryptography.
 
 ```sh
 python3 build-support/verify.py /path/to/mk11-offline.prx
 python3 build-support/verify.py /path/to/mk11-offline.prx --ota /path/to/mk11.ota
 ```
 
-SHA-256 релизного PRX версии T57
+SHA-256 of the T57 release PRX
 
 ```text
 53637592c16b7a403915e59a032c6e6d95ee2df018c997945904e01855e941f9
 ```
 
-## Карта кода
+## Source map
 
-| Где смотреть | Что проверять |
+| Files | What to review |
 |---|---|
-| [plugin_main.c](native/plugin_main.c) и [worker.c](native/worker.c) | Запуск, перехваты, рабочие потоки и остановка |
-| [login.c](native/login.c) и [ws.c](native/ws.c) | Локальные HTTP и WebSocket, маршруты, таймеры |
-| [profile.c](native/profile.c), [transactions.c](native/transactions.c) | SQLite, инвентарь, транзакции Крипты и Кузница |
-| [client43.h](native/client43.h), [install.h](native/ota/install.h), [public.h](native/ota/public.h) | HTTPS, проверка пакета, открытый ключ и замена файла |
-| [server](server) | Эталонная реализация Python и источник таблиц для сборки. Для игры с PRX отдельный Python-сервер не нужен |
-| [ota-server](ota-server) | Сервер обновлений на Go. Требует доверенного локального прокси с перезаписью X-OTA-IP. Конфигурация хоста и секреты исключены |
+| [plugin_main.c](native/plugin_main.c) and [worker.c](native/worker.c) | Startup, hooks, worker threads and shutdown |
+| [login.c](native/login.c) and [ws.c](native/ws.c) | Local HTTP and WebSocket handling, routes and timers |
+| [profile.c](native/profile.c), [transactions.c](native/transactions.c) | SQLite storage, inventory, Krypt transactions and the Forge |
+| [client43.h](native/client43.h), [install.h](native/ota/install.h), [public.h](native/ota/public.h) | HTTPS, package verification, public key and file replacement |
+| [server](server) | Python reference implementation and source of build-time tables. The PRX runs without a separate Python server |
+| [ota-server](ota-server) | Go update server. Requires a trusted local proxy that overwrites X-OTA-IP. Host configuration and secrets are excluded |
 
-Каталог native содержит итоговые исходники после применения внутренних генераторов T57. Числа в именах указывают, на каком этапе разработки добавлен компонент. В native/diagnostics оставлены только заголовки, участвующие в релизной сборке. Сетевая диагностика D55 и D56 в релиз не входит.
+The native directory contains the final source files produced by the internal T57 generators. Numbers in filenames indicate when each component was introduced. Only headers used in the release build remain in native/diagnostics. The release excludes D55 and D56 network diagnostics.
 
-## Сборка на Linux x86-64
+## Build on Linux x86-64
 
-Проверенная среда — Clang и LLD 18, GNU binutils, Bash, patch, Python 3.12. Сценарий [build.sh](build.sh) работает локально. Потребуются отдельно подготовленные входные данные. Одного git clone недостаточно.
+Tested with Clang and LLD 18, GNU binutils, Bash, patch and Python 3.12. The [build.sh](build.sh) script runs locally. A fresh git clone requires the additional inputs listed below.
 
-1. Задайте OO_PS4_TOOLCHAIN как абсолютный путь к корню [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain), где находятся link.x, include, lib и bin/linux/create-fself. В проверенной среде SHA-256 link.x равен `e52b4bf39ecf6db66c861d130fe89a67aec6e34c5af394faf60331a1655769c1`, а create-fself — `6232098c3eed1b801c97ae90f271315b898c11c5c630831abce7331b502f952c`.
-2. Поместите исходники [GoldHEN Plugins SDK](https://github.com/GoldHEN/GoldHEN_Plugins_SDK) ревизии `bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7` в vendor/GoldHEN_Plugins_SDK. [Изменение Detour](build-support/Detour.patch) применяется к копии в каталоге сборки.
-3. Распакуйте исходники CPython 3.11.11 в work/standalone/Python-3.11.11 и SQLite 3.47.2 amalgamation в work/standalone/sqlite-amalgamation-3470200.
-4. Подготовьте три локальных входа из своей копии игры. Это файлы данных. Журналы вашей консоли, учётные данные, профиль и старая версия плагина для сборки не нужны.
+1. Set OO_PS4_TOOLCHAIN to the absolute path of the [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain) root containing link.x, include, lib and bin/linux/create-fself. In the tested environment, the SHA-256 digests were `e52b4bf39ecf6db66c861d130fe89a67aec6e34c5af394faf60331a1655769c1` for link.x and `6232098c3eed1b801c97ae90f271315b898c11c5c630831abce7331b502f952c` for create-fself.
+2. Place the [GoldHEN Plugins SDK](https://github.com/GoldHEN/GoldHEN_Plugins_SDK) source at revision `bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7` in vendor/GoldHEN_Plugins_SDK. The build applies the [Detour patch](build-support/Detour.patch) to a copy in the build directory.
+3. Extract the CPython 3.11.11 source into work/standalone/Python-3.11.11 and the SQLite 3.47.2 amalgamation into work/standalone/sqlite-amalgamation-3470200.
+4. Prepare three local data files from your own copy of the game. The build requires no console logs, credentials, profile or previous plugin version.
 
-| Путь | Формат |
+| Path | Format |
 |---|---|
-| logs/ps4_items.txt | TSV, колонки guid, name, character, slot |
-| logs/sequences/sequences.txt | TSV, GUID последовательности, GUID первого определения и имя |
-| runtime/PortalDefinitions.mko | Определения башен для CUSA11379 1.30 |
+| logs/ps4_items.txt | TSV with columns guid, name, character, slot |
+| logs/sequences/sequences.txt | TSV with the sequence GUID, first definition GUID and name |
+| runtime/PortalDefinitions.mko | Tower definitions for CUSA11379 1.30 |
 
-Проверочные суммы перечислены в [inputs.sha256](build-support/inputs.sha256). Экспорт двух TSV из игры в этот репозиторий пока не входит. Для точного повторения T57 нужны совпадающие входы. Файлы игры и пользовательские дампы в issues не отправляйте.
+See [inputs.sha256](build-support/inputs.sha256) for the expected checksums. This repository does not yet include tools to extract the two TSV files from the game. Reproducing T57 byte for byte requires matching inputs. Keep game files and personal dumps out of issues.
 
 ```sh
 export OO_PS4_TOOLCHAIN=/absolute/path/to/PS4Toolchain
@@ -56,11 +58,11 @@ export PS4_CC=clang-18
 bash build.sh
 ```
 
-Сборка выводит путь к PRX и проверяет его SHA-256. Другие версии инструментов могут изменить байты. Скрипт не устанавливает результат на консоль и не подписывает OTA. Перед запуском самостоятельно проверьте все компоненты и сделайте резервные копии.
+The build prints the PRX path and checks its SHA-256 digest. Other tool versions may produce different bytes. The script neither installs the plugin on the console nor signs an OTA package. Review all components and make backups before running the plugin.
 
-## Проверки для разработчиков
+## Developer checks
 
-Из корня репозитория можно проверить обработку рецептов и WebSocket на синтетических данных. Проверка OTA использует одноразовый тестовый ключ и временный каталог.
+Run these commands from the repository root. The recipe and WebSocket checks use synthetic data. The OTA check uses a disposable test key and a temporary directory.
 
 ```sh
 python3 -m unittest tests.test_krypt_rules.KryptRules.test_failed_forge tests.test_krypt_rules.KryptRules.test_trades tests.test_ws_keepalive
@@ -68,6 +70,6 @@ python3 native/ota/test.py /path/to/mk11-offline.prx
 (cd ota-server && GO111MODULE=off go test .)
 ```
 
-Для сервера OTA нужен Go с os.OpenRoot (1.24+). Плагин проверяет подпись ключом из public.h. Подписанные третьими лицами пакеты с другим ключом оригинальная T57 не принимает.
+The OTA server requires Go with os.OpenRoot (1.24+). The plugin verifies signatures using the key in public.h. The stock T57 build rejects third-party packages signed with a different key.
 
-[Лицензия MIT](LICENSE) распространяется на собственный код проекта. См. [сторонние компоненты](THIRD_PARTY_NOTICES.md) и [правила сообщений об ошибках](SECURITY.md). Проект не связан с правообладателями игры.
+The [MIT License](LICENSE) covers the project’s own code. See [third-party notices](THIRD_PARTY_NOTICES.md) and [bug reporting guidelines](SECURITY.md). This project is independent of the game’s rights holders.
