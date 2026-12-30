@@ -1,0 +1,29 @@
+[Unit]
+Description=MK11 OTA download limits
+After=network.target
+[Service]
+DynamicUser=yes
+ExecStart=/usr/local/bin/mk11-ota
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET
+MemoryMax=192M
+CPUQuota=50%
+TasksMax=48
+LimitNOFILE=512
+RootDirectory=/var/lib/mk11-ota-root
+BindReadOnlyPaths=/usr/local/bin/mk11-ota /srv/mk11-ota
+CapabilityBoundingSet=
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=~connect @mount @reboot @swap @module
+SystemCallErrorNumber=EPERM
+LogRateLimitIntervalSec=60s
+LogRateLimitBurst=120
+[Install]
+WantedBy=multi-user.target

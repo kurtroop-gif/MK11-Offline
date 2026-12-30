@@ -1,0 +1,11 @@
+--- a/source/Detour.c
++++ b/source/Detour.c
+@@ -225,7 +225,7 @@
+             case DetourMode_x64:
+                 JmpAddress = Detour_GetJumpAddress64(This, This->FunctionPtr);
+ 
+-                RestorePtr = (JmpAddress != (uint64_t)This->TrampolinePtr) ? This->TrampolinePtr : This->FunctionPtr;
++                RestorePtr = (JmpAddress == (uint64_t)This->TrampolinePtr) ? This->FunctionPtr : NULL;
+                 RestoreSize = This->StubSize - sizeof(This->JumpInstructions64);
+                 break;
+         }

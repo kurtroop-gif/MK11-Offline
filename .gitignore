@@ -1,0 +1,16 @@
+/work/
+/runtime/
+/logs/
+/.private/
+/vendor/
+__pycache__/
+*.pyc
+*.db*
+*.pem
+*.prx
+*.ota
+*.bin
+*.log
+*.part
+*.elf
+*.o
