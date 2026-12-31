@@ -2,6 +2,7 @@
 /* Reserve count headers, then encode each inventory row exactly once. */
 static int inventory26(struct stream *s,int kore,const struct changes *changes,int sale) {
     sqlite3_stmt *q=NULL;
+    if(load59()) return -1;
     unsigned coins=0,groups=0;
     int compact=changes && !sale && changes->gears;
     unsigned starters=sale || compact?0:STARTERS;
@@ -32,8 +33,20 @@ static int inventory26(struct stream *s,int kore,const struct changes *changes,i
         coins+=(unsigned)changes->gears;
     } else if(sale!=2 && stored_gear(s,sale,&coins)) goto fail;
     if(starters && cosmetics46(s,&coins)) goto fail;
+    if(starters) {
+        for(unsigned i=0;i<LEGACY67;i++) {
+            const struct legacy67 *c=legacy67+i;
+            int refs=refs63(c->id);
+            if(refs<0) goto fail;
+            if(!refs) continue;
+            char instance[33];
+            const struct definition *def=definition(c->slug);
+            if(!def || instance59(c->id,instance) || identified67(s,def,c->id,instance,c->slug,"")) goto fail;
+            coins++;
+        }
+    }
     if(tag26(items,0x50,coins+starters) ||
-       (starters && static26(s->out,starter_rows,sizeof starter_rows))) goto fail;
+       (starters && rows59(s,starter_rows,starter_rows+sizeof starter_rows))) goto fail;
     struct fragment26 *pages=NULL;
     if(prepare(&q,"SELECT page,bit FROM krypt_unlocks UNION ALL SELECT page,bit FROM match_unlocks ORDER BY page")) goto fail;
     while((rc=sqlite3_step(q))==SQLITE_ROW) {

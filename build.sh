@@ -39,16 +39,16 @@ sql=(-DSQLITE_ENABLE_MEMSYS5 -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION
     -O1 -ffunction-sections -fdata-sections)
 "$CC" "${target[@]}" "${sql[@]}" -fshort-wchar -U__FreeBSD__ -idirafter "$resource" \
     -include "$N/diagnostics/stat14.h" -c "$SQL/sqlite3.c" -o "$T/sqlite3.o"
-for unit in ws ag_read gear; do
+for unit in ws ag_read; do
     "$CC" "${target[@]}" -I"$SQL" -DNDEBUG -I"$D" -I"$BLAKE" -DNATIVE_LITTLE_ENDIAN \
         -std=gnu11 -Wall -Wextra -Werror -O2 -D__ORBIS__ -fshort-wchar -U__FreeBSD__ \
         -idirafter "$resource" -c "$N/$unit.c" -o "$T/$unit.o"
 done
-ar rcs "$T/liblogin.a" "$T"/{ws,ag_read,gear}.o
+ar rcs "$T/liblogin.a" "$T"/{ws,ag_read}.o
 flags=("${target[@]}" -fshort-wchar -I"$resource" -I"$N" -I"$G/include" -I"$T"
        -ffunction-sections -fno-builtin -O1 -std=gnu11)
 "$CC" "${flags[@]}" -c "$N/plugin_main.c" -o "$T/plugin_main.o"
-for unit in worker login profile shop transactions; do
+for unit in worker login profile shop transactions gear; do
     "$CC" "${flags[@]}" -D__ORBIS__ -U__FreeBSD__ -I"$D" -I"$BLAKE" -DNATIVE_LITTLE_ENDIAN \
         -I"$SQL" -include "$N/diagnostics/stat14.h" -include "$N/probe.h" -c "$N/$unit.c" -o "$T/$unit.o"
 done
@@ -61,7 +61,7 @@ for pass in 1 2 3 4; do
     "$CC" "${flags[@]}" -c "$N/launch_check.c" -o gate.o
     "$LD" -m elf_x86_64 -pie --gc-sections --undefined=_fini --undefined=module_start --undefined=module_stop \
         --script "$SDK/link.x" -e _init --eh-frame-hdr crtprx.o storage.o loadout_bindings.o sdk-ps4.a \
-        plugin_main.o worker.o login.o profile.o shop.o transactions.o monocypher.o monocypher-ed25519.o \
+        plugin_main.o worker.o login.o profile.o shop.o transactions.o gear.o monocypher.o monocypher-ed25519.o \
         sqlite3.o gate.o liblogin.a -L"$SDK/lib" -lkernel -lSceLibcInternal -lc -lSceNet -lSceSysmodule -o probe.elf
     nm -u probe.elf | awk '{print "\"" $2 "\","}' >found.inc
     if cmp -s found.inc required.inc; then break; fi
@@ -71,4 +71,4 @@ done
 test -s required.inc
 "$SDK/bin/linux/create-fself" -in=probe.elf -out=probe.oelf --lib=mk11-offline.prx --paid 0x3800000000000011
 echo "Output: $T/mk11-offline.prx"
-echo '53637592c16b7a403915e59a032c6e6d95ee2df018c997945904e01855e941f9  mk11-offline.prx' |sha256sum -c -
+echo '07cd6b929fc98d015def8652b0a59ea7268df872d2e3ac41bb4cf7e0686e113e  mk11-offline.prx' |sha256sum -c -

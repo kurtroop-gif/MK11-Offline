@@ -7,12 +7,15 @@ static int match_items24(struct stream *s,unsigned *count) {
         const char *id=(const char *)sqlite3_column_text(q,0);
         const char *slug=(const char *)sqlite3_column_text(q,1);
         int n=sqlite3_column_bytes(q,2);
-        if(!id || !slug || header(s,0x60,5+!!n) || string(s,"id") || string(s,id) ||
+        const struct definition *def=slug && !n?definition(slug):NULL;
+        char instance[33];
+        if(!id || !slug || header(s,0x60,5+!!n+!!def) || string(s,"id") || string(s,id) ||
            string(s,"item_slug") || string(s,slug) || string(s,"count") || number(s,1) ||
            string(s,"server_data") || header(s,0x60,2) || string(s,"name") || string(s,slug) ||
            string(s,"type_class") || string(s,"unlockable") || string(s,"user_data") ||
            header(s,0x60,1) || string(s,"LicenseId") || string(s,"") ||
            (n && (string(s,"data") || put(s,sqlite3_column_blob(q,2),n)))) break;
+        if(def && (instance59(id,instance) || data59(s,def,id,instance,""))) break;
         ++*count;
     }
     sqlite3_finalize(q);

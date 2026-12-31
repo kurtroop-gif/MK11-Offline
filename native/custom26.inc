@@ -142,7 +142,7 @@ static int edit24(struct stream *s,Value req,int kind) {
     if(!copy_text(who,ch,sizeof ch) || strlen(ch)!=3 || !preset24(ch,&base)) return 422;
     if(kind==0) {
         if(req.count!=1) return 422;
-        return header(s,0x60,2) || string(s,"items") || raw24(s,field(base,"items")) ||
+        return header(s,0x60,2) || string(s,"items") || initial59(s,field(base,"items")) ||
             string(s,"data") || header(s,0x60,1) || string(s,ch) || group24(s,ch,base)?503:0;
     }
     if(kind==1) {

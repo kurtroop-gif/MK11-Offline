@@ -1,10 +1,10 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# MK11 Offline · T57
+# MK11 Offline · T67
 
 Source code for an unofficial GoldHEN plugin that enables offline play in Mortal Kombat 11 on PS4 (CUSA11379). It targets game version 1.30 with the modified 1.31 package. This repository supports code review, local builds and contributions. It excludes the game, modified patch, DLC, saves and signing keys.
 
-**For players** — [How the plugin works, what it saves, how to disable OTA updates and how to remove the PRX](TRANSPARENCY.md) (in Russian). T57 fixes the local server’s response timeout and the handling of failed Forge attempts.
+**For players** — [How the plugin works, what it saves, how to disable OTA updates and how to remove the PRX](TRANSPARENCY.md) (in Russian). T67 adds augment slots for supported starter gear. If a slot still reads “Empty” after equipping an augment, reopen the character screen. Removing augments is not supported yet. [Release notes](CHANGELOG.md)
 
 ## Verify an existing file
 
@@ -15,10 +15,10 @@ python3 build-support/verify.py /path/to/mk11-offline.prx
 python3 build-support/verify.py /path/to/mk11-offline.prx --ota /path/to/mk11.ota
 ```
 
-SHA-256 of the T57 release PRX
+SHA-256 of the T67 release PRX
 
 ```text
-53637592c16b7a403915e59a032c6e6d95ee2df018c997945904e01855e941f9
+07cd6b929fc98d015def8652b0a59ea7268df872d2e3ac41bb4cf7e0686e113e
 ```
 
 ## Source map
@@ -32,7 +32,7 @@ SHA-256 of the T57 release PRX
 | [server](server) | Python reference implementation and source of build-time tables. The PRX runs without a separate Python server |
 | [ota-server](ota-server) | Go update server. Requires a trusted local proxy that overwrites X-OTA-IP. Host configuration and secrets are excluded |
 
-The native directory contains the final source files produced by the internal T57 generators. Numbers in filenames indicate when each component was introduced. Only headers used in the release build remain in native/diagnostics. The release excludes D55 and D56 network diagnostics.
+The native directory contains the final source files produced by the internal T67 generators. Numbers in filenames indicate when each component was introduced. Only headers used in the release build remain in native/diagnostics. The release excludes D55 and D56 network diagnostics.
 
 ## Build on Linux x86-64
 
@@ -49,7 +49,7 @@ Tested with Clang and LLD 18, GNU binutils, Bash, patch and Python 3.12. The [bu
 | logs/sequences/sequences.txt | TSV with the sequence GUID, first definition GUID and name |
 | runtime/PortalDefinitions.mko | Tower definitions for CUSA11379 1.30 |
 
-See [inputs.sha256](build-support/inputs.sha256) for the expected checksums. This repository does not yet include tools to extract the two TSV files from the game. Reproducing T57 byte for byte requires matching inputs. Keep game files and personal dumps out of issues.
+See [inputs.sha256](build-support/inputs.sha256) for the expected checksums. This repository does not yet include tools to extract the two TSV files from the game. Reproducing T67 byte for byte requires matching inputs. Keep game files and personal dumps out of issues.
 
 ```sh
 export OO_PS4_TOOLCHAIN=/absolute/path/to/PS4Toolchain
@@ -75,6 +75,6 @@ python3 native/ota/test.py /path/to/mk11-offline.prx
 (cd ota-server && GO111MODULE=off go test .)
 ```
 
-The OTA server requires Go with os.OpenRoot (1.24+). The plugin verifies signatures using the key in public.h. The stock T57 build rejects third-party packages signed with a different key.
+The OTA server requires Go with os.OpenRoot (1.24+). The plugin verifies signatures using the key in public.h. The stock T67 build rejects third-party packages signed with a different key.
 
 The [MIT License](LICENSE) covers the project’s own code. See [third-party notices](THIRD_PARTY_NOTICES.md) and [bug reporting guidelines](SECURITY.md). This project is independent of the game’s rights holders.

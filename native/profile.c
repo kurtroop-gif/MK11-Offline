@@ -148,6 +148,11 @@ int profile_open(uint32_t uid) {
     stage="schema";
     if(empty && sqlite3_exec(db,schema,NULL,NULL,NULL)!=SQLITE_OK) goto fail;
     stage="records";
+    if(sqlite3_exec(db,"CREATE TABLE IF NOT EXISTS sockets63(id TEXT NOT NULL,slot INTEGER NOT NULL,type INTEGER NOT NULL,"
+        "source TEXT UNIQUE,PRIMARY KEY(id,slot));"
+        "CREATE TABLE IF NOT EXISTS requests63(tx TEXT PRIMARY KEY COLLATE NOCASE,kind INTEGER NOT NULL,raw BLOB NOT NULL)",
+        NULL,NULL,NULL)!=SQLITE_OK) goto fail;
+    if(sqlite3_exec(db,"CREATE TABLE IF NOT EXISTS boosts61(id TEXT NOT NULL PRIMARY KEY,handle TEXT NOT NULL,tx TEXT NOT NULL UNIQUE COLLATE NOCASE)",NULL,NULL,NULL)!=SQLITE_OK) goto fail;
     if(sqlite3_exec(db,"CREATE TABLE IF NOT EXISTS dlc46(slug TEXT PRIMARY KEY,license TEXT NOT NULL)",NULL,NULL,NULL)!=SQLITE_OK) goto fail;
     if(prepare(&q,"SELECT name,raw FROM records LIMIT 0")) goto fail;
     sqlite3_finalize(q);
@@ -262,24 +267,38 @@ static int append_page(struct stream *s,int page,sqlite3_int64 bits) {
     return header(s,0x60,2) || string(s,"page_num") || number(s,page) ||
         string(s,"unlock_bit") || number(s,bits);
 }
-static int licensed46(struct stream *s,const char *tx,int pos,const char *slug,const char *license) {
-    if(!slug || !tx) return -1;
-    const struct definition *def=definition(slug);
-    char id[192],instance[33];
-    if(gear_ids(tx,pos,def,id,instance)) return -1;
+#include "socket63.h"
+#include "boost61.h"
+#include "tower59.h"
+static int data59(struct stream *,const struct definition *,const char *,const char *,const char *);
+static int identified67(struct stream *s,const struct definition *def,const char *id,
+                        const char *instance,const char *slug,const char *license) {
     if(header(s,0x60,def?6:5) || string(s,"id") || string(s,id) ||
        string(s,"item_slug") || string(s,slug) || string(s,"count") || number(s,1) ||
        string(s,"server_data") || header(s,0x60,2) || string(s,"name") || string(s,slug) ||
        string(s,"type_class") || string(s,"unlockable") || string(s,"user_data") ||
        header(s,0x60,1) || string(s,"LicenseId") || string(s,license)) return -1;
     if(!def) return 0;
-    return string(s,"data") || header(s,0x60,13) ||
+    return data59(s,def,id,instance,license);
+}
+static int licensed46(struct stream *s,const char *tx,int pos,const char *slug,const char *license) {
+    if(!slug || !tx) return -1;
+    const struct definition *def=definition(slug);
+    char id[192],instance[33];
+    if(gear_ids(tx,pos,def,id,instance)) return -1;
+    return identified67(s,def,id,instance,slug,license);
+}
+static int data59(struct stream *s,const struct definition *def,const char *id,const char *instance,const char *license) {
+    int refs=refs63(id);
+    if(refs<0) return -1;
+    int64_t amount=points59(id,def->handle);
+    return string(s,"data") || header(s,0x60,13+!!amount) || (amount && challenge59(s,amount)) ||
         string(s,"InventoryVersion") || number(s,6) || string(s,"ItemVersion") || number(s,0) ||
         string(s,"ItemDefinitionHandle") || string(s,def->handle) || string(s,"ItemLevel") || number(s,1) ||
         string(s,"RandomSeed") || number(s,0) || string(s,"Power") || number(s,0) ||
         string(s,"InstanceID") || string(s,instance) || string(s,"Transmogrify") || string(s,"") ||
         string(s,"LicenseId") || string(s,license) || string(s,"Items") || header(s,0x50,0) ||
-        string(s,"ReferencerCount") || number(s,0) || string(s,"Flags") || number(s,17) ||
+        string(s,"ReferencerCount") || number(s,refs) || string(s,"Flags") || number(s,17) ||
         string(s,"SocketOverrides") || number(s,17);
 }
 
@@ -313,7 +332,7 @@ static int stored_gear(struct stream *s,int store_only,unsigned *count) {
     }
     return 0;
 }
-#include "diagnostics/matches24.h"
+#include "matches59.h"
 #include "inventory26.inc"
 void *profile_alloc(int size) {return sqlite3_malloc(size);}
 /* Reuse touched() and inventory26() for identical masks in rewards and
@@ -390,10 +409,37 @@ static int result(struct stream *s,struct changes *out,const struct completion26
     return (count && event41(s,masks,count)) || put(s,kore_end,sizeof kore_end);
 }
 #include "diagnostics/stats20.h"
+#include "boost61.inc"
+#include "socket63.inc"
 int profile_batch(uint32_t uid,int purchase,const void *body,size_t length,unsigned char **data,size_t *len,struct response26 *output) {
     if(!active19(uid)) return fail20("batch_owner");
     Value root;
     if(!decode(body,length,&root)) return 400;
+
+    if(purchase==6) {
+        Value batch=field(root,"batch"),list=field(root,"clear_new_item_indicators");
+        Value user=field(batch,"user_data"),meta=field(user,"data");
+        char tx[33],id[25];
+        const char *hex="0123456789ABCDEFabcdef";
+        if(root.tag!=0x60 || root.count!=2 || batch.tag!=0x60 || batch.count!=8 ||
+           list.tag!=0x50 || !list.count || list.count>256 ||
+           user.tag!=0x60 || user.count!=2 || meta.tag!=0x60 || meta.count ||
+           !copy_text(field(user,"transaction_id"),tx,sizeof tx) ||
+           strlen(tx)!=32 || strspn(tx,hex)!=32) return 422;
+        const char *keys[]={"add_game_item","create_instance","game_unlockables",
+                            "inc_consumable","lock_item","unlock_item","update_data"};
+        for(unsigned i=0;i<sizeof keys/sizeof keys[0];i++){
+            Value v=field(batch,keys[i]);
+            if(v.tag!=0x50 || v.count) return 422;
+        }
+        Cursor cur={list.body,list.end};
+        for(unsigned i=0;i<list.count;i++){
+            Value v;
+            if(!next_value(&cur,&v) || !copy_text(v,id,sizeof id) ||
+               strlen(id)!=24 || strspn(id,hex)!=24) return 422;
+        }
+        return ack20(data,len);
+    }
     if(purchase==1 && entitlement20(root)) {
         if(record46(root)) return 503;
         static unsigned notices;
@@ -405,11 +451,11 @@ int profile_batch(uint32_t uid,int purchase,const void *body,size_t length,unsig
     struct stream s={.out=output};
     time_t now=time(NULL);
     if(purchase==2) changes.purchase=2;
-    int status=purchase==2?match_apply24(root,&changes,0):purchase?(now<0?503:apply_purchase(db,root,&changes,(uint32_t)(now/86400))):apply_krypt(db,root,&changes);
+    int status=purchase>=4?apply63(&s,root,&changes,purchase==5):purchase==3?apply61(&s,root,&changes):purchase==2?match_apply24(root,&changes,0):purchase?(now<0?503:apply_purchase(db,root,&changes,(uint32_t)(now/86400))):apply_krypt(db,root,&changes);
     if(status==503) fail20(purchase?(now<0?"clock":"purchase"):"krypt");
     int sync40=!status && changes.fresh40 && pending40==uid;
     if(sync40 && refresh40(&changes)) status=503;
-    if(!status && (result(&s,&changes,NULL) || seal26(&s))) status=fail20("response");
+    if(!status && ((purchase<3 && result(&s,&changes,NULL)) || seal26(&s))) status=fail20("response");
     if(!status && sqlite3_exec(db,"COMMIT",NULL,NULL,NULL)!=SQLITE_OK) status=fail20("commit");
     if(status) {
         sqlite3_exec(db,"ROLLBACK",NULL,NULL,NULL);

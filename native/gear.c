@@ -41,3 +41,5 @@ int gear_ids(const char *tx,int pos,const struct definition *def,char id[192],ch
     } else memcpy(id,key,(size_t)n+1);
     return def?digest(id,"MK11gear",16,instance):0;
 }
+
+int instance59(const char *id,char *out) {return digest(id,"MK11gear",16,out);}

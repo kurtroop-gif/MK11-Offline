@@ -41,7 +41,7 @@ void mk_user(int state, uint32_t uid) {
 static uint32_t user(void) { return __atomic_load_n(&current,__ATOMIC_ACQUIRE); }
 void mk_stop(void) { __atomic_store_n(&stopping,1,__ATOMIC_RELEASE); }
 
-enum { UNKNOWN, PUBLIC, AUTH, ACCESS, LOGOUT, KRYPT, BATCH, PURCHASE, SHOP, ITEMS, DEFAULTS, REALTIME, PROFILE_PUT, STATS, MATCH24, CALENDAR24, PORTALS24, EVENTS24, COMPLETE24, UNLOCK31, ACTIVATE32, SUMMON37, INITIAL24, STARTERS24, CREATE24, UPDATE24, DELETE24, FETCH24 };
+enum { UNKNOWN, PUBLIC, AUTH, ACCESS, LOGOUT, KRYPT, BATCH, PURCHASE, SHOP, ITEMS, DEFAULTS, REALTIME, PROFILE_PUT, STATS, MATCH24, CALENDAR24, PORTALS24, EVENTS24, COMPLETE24, UNLOCK31, ACTIVATE32, SUMMON37, INITIAL24, STARTERS24, CREATE24, UPDATE24, DELETE24, FETCH24, BOOST61, REROLL63, SOCKET63, CLEAR65 };
 extern int custom24(uint32_t,int,int,const void *,size_t,unsigned char **,size_t *,struct response26 *);
 extern int towers24(uint32_t,int,int,const void *,size_t,unsigned char **,size_t *,struct response26 *);
 extern int stats20(uint32_t,const void *,size_t,unsigned char **,size_t *);
@@ -68,6 +68,10 @@ static int route(struct conn *c,char *request) {
     if (!strcmp(request,"GET") && (c->fixed=profile_route(path))>=0) return DEFAULTS;
     char *query=strchr(path,'?');
     if (query) *query=0;
+    if(!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/inventory_clear_new_item_indicators")) return CLEAR65;
+    if(!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/inventory_change_socket_type")) return REROLL63;
+    if(!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/inventory_socket_item")) return SOCKET63;
+    if(!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/inventory_xp_boost_upgrade_item")) return BOOST61;
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/match_completed")) return MATCH24;
     if (!strcmp(request,"GET") && !strcmp(path,"/objects/types/eventcalendardata/search_queries/versiontime/run")) return CALENDAR24;
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/portal_character_unlock_stage")) return UNLOCK31;
@@ -142,7 +146,7 @@ static int parse(struct conn *c, size_t header) {
     }
     size_t have=c->used-header;
     if (have>c->left) return 400;
-    if((c->route>=INITIAL24 && c->route<=DELETE24) || c->route==MATCH24 || c->route==BATCH || c->route==PURCHASE || c->route==STATS || c->route==PORTALS24 || c->route==EVENTS24 || c->route==COMPLETE24 || c->route==UNLOCK31 || c->route==ACTIVATE32 || c->route==SUMMON37) {
+    if(c->route>=BOOST61 || (c->route>=INITIAL24 && c->route<=DELETE24) || c->route==MATCH24 || c->route==BATCH || c->route==PURCHASE || c->route==STATS || c->route==PORTALS24 || c->route==EVENTS24 || c->route==COMPLETE24 || c->route==UNLOCK31 || c->route==ACTIVATE32 || c->route==SUMMON37) {
         if(!c->content_ag || (!c->kore && c->route!=DELETE24)) return 415;
         if(!c->left) return 413;
         c->body=profile_alloc((int)c->left);
@@ -203,6 +207,7 @@ static int ahead(const struct conn *c) {
         if(slots[i].waiting && (!c->waiting || slots[i].waiting<c->waiting)) return 1;
     return 0;
 }
+
 static int reply(struct conn *c,int code,uint16_t port) {
     struct ag a={0};
     /* Queue completed requests instead of nesting transactions on the
@@ -215,10 +220,10 @@ static int reply(struct conn *c,int code,uint16_t port) {
     if (!code) {
         code=200;
         switch(c->route) {
-        case MATCH24: case BATCH: case PURCHASE: case STATS:
+        case CLEAR65: case REROLL63: case SOCKET63: case BOOST61: case MATCH24: case BATCH: case PURCHASE: case STATS:
             if(!c->uid || c->uid!=user()) { probe_log("WRITE invalid UID\n"); code=503; }
             else if(c->route==STATS) code=stats20(c->uid,c->body,c->received,&c->extra,&c->length);
-            else code=profile_batch(c->uid,c->route==MATCH24?2:c->route==PURCHASE,c->body,c->received,&c->extra,&c->length,&c->output);
+            else code=profile_batch(c->uid,c->route==CLEAR65?6:c->route==REROLL63?4:c->route==SOCKET63?5:c->route==BOOST61?3:c->route==MATCH24?2:c->route==PURCHASE,c->body,c->received,&c->extra,&c->length,&c->output);
             profile_free(c->body); c->body=NULL;
             break;
         case CALENDAR24: case PORTALS24: case EVENTS24: case COMPLETE24: case UNLOCK31: case ACTIVATE32: case SUMMON37:

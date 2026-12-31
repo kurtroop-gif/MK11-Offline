@@ -111,7 +111,7 @@ static int event24(struct stream *s,Value req,time_t now) {
     while(next_value(&cur,&k) && next_value(&cur,&v))
         if(!same(k,"score") && !same(k,"completionRank") && put(&record,k.raw,v.end-k.raw)) goto done;
     if(string(&record,"score") || number(&record,score) || string(&record,"completionRank") ||
-       number(&record,rank) || put(&record,target.end,obj.end-target.end) || save24(name,&record)) goto done;
+       number(&record,rank) || put(&record,target.end,obj.end-target.end) || complete59(&record) || save24(name,&record)) goto done;
     /* Keep the persisted score record in DB format. Encode paid flags for the response. */
     Value saved33;
     if(!decode(record.p,record.size,&saved33)) goto done;

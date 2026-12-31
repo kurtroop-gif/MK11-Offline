@@ -84,6 +84,7 @@ static int save24(const char *name,struct stream *record) {
     sqlite3_finalize(q);
     return failed;
 }
+#include "tower59.inc"
 static int portal24(struct stream *s,const char *name,Value stamp,Value seed,int cached,time_t now) {
     struct stream copy={0},record={0};
     Value old={0};
@@ -104,7 +105,10 @@ static int portal24(struct stream *s,const char *name,Value stamp,Value seed,int
        (stages.tag && stages.tag!=0x50)) { rc=400; goto done; }
     Value stored=field(old,"data");
     if(previous==end && field(stored,"stages").count) seed=stored;
-    if(record24(&record,name,end,cached,seed,1) || save24(name,&record)) goto done;
+    if(record24(&record,name,end,cached,seed,1) || complete59(&record) || save24(name,&record)) goto done;
+    Value refreshed;
+    if(!decode(record.p,record.size,&refreshed)) goto done;
+    if(field(seed,"stages").count) seed=field(refreshed,"data");
     if(cached?record24(s,name,end,cached,seed,0):put(s,record.p,record.size)) goto done;
     rc=200;
 done:
