@@ -55,6 +55,7 @@ See [inputs.sha256](build-support/inputs.sha256) for the expected checksums. Thi
 export OO_PS4_TOOLCHAIN=/absolute/path/to/PS4Toolchain
 export PS4_LD=ld.lld-18
 export PS4_CC=clang-18
+export MK11_TEST_PRX=/path/to/previous/mk11-offline.prx
 bash build.sh
 ```
 
@@ -62,10 +63,14 @@ The build prints the PRX path and checks its SHA-256 digest. Other tool versions
 
 ## Developer checks
 
+Before building, set `MK11_TEST_PRX` to a previous release downloaded from GitHub. Building and signing require Python with cryptography, a C compiler and Go 1.24+. Signing repeats the checks on the candidate. Any failed check stops the operation.
+
+For each OTA release, copy the `### EN` and `### RU` bullet lists from [CHANGELOG.md](CHANGELOG.md) into a notes file and replace the fixes. Run `python3 build-support/changelog.py 58 notes.md /path/to/mk11-offline.prx >release.md` with the actual version and verified PRX. Review the UTC date and checksum, commit the changelog and use the exact contents of release.md for GitHub Release.
+
 Run these commands from the repository root. The recipe and WebSocket checks use synthetic data. The OTA check uses a disposable test key and a temporary directory.
 
 ```sh
-python3 -m unittest tests.test_krypt_rules.KryptRules.test_failed_forge tests.test_krypt_rules.KryptRules.test_trades tests.test_ws_keepalive
+python3 -m unittest discover -s tests
 python3 native/ota/test.py /path/to/mk11-offline.prx
 (cd ota-server && GO111MODULE=off go test .)
 ```

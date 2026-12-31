@@ -31,6 +31,8 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--key',type=Path,required=True)
     args=parser.parse_args()
+    from preflight import check
+    check(args.image)
     key=load_pem_private_key(args.key.read_bytes(),None)
     image=args.image.read_bytes()
     version=release(image,key)

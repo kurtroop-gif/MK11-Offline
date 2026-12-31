@@ -8,9 +8,11 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
+	"os/signal"
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 )
 
@@ -45,7 +47,7 @@ func allow(ip string, now time.Time) *client {
 		}
 		c.excess++
 		if c.excess == 1 {
-			log.Print("rate limit ", ip)
+			log.Print("rate limit")
 		}
 		if c.excess >= 20 {
 			period := time.Hour
@@ -54,7 +56,7 @@ func allow(ip string, now time.Time) *client {
 			}
 			c.previous = now
 			c.until = now.Add(period)
-			log.Printf("OTA ban %s %s", ip, period)
+			log.Printf("OTA ban %s", period)
 		}
 		return nil
 	}
@@ -123,6 +125,10 @@ func serve(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(400)
 		return
 	}
+	var day string
+	if stats != nil && r.URL.Path == "/stable/mk11.ota" {
+		day = stats.request(ip.Unmap().String())
+	}
 	if r.Method == "GET" && r.URL.Path == "/stable/mk11.ota" {
 		select {
 		case streams <- struct{}{}:
@@ -159,9 +165,28 @@ func serve(w http.ResponseWriter, r *http.Request) {
 			failed.Add(1)
 			panic(http.ErrAbortHandler)
 		}
+		if day != "" && st.Size() > 0 {
+			stats.downloaded(day)
+		}
 	}
 }
 func main() {
+	var err error
+	stats, err = loadAudience("/var/lib/ota-quota/stats.json")
+	if err != nil {
+		log.Fatal("cannot initialize audience counters")
+	}
+	flush := func() {
+		if stats.save() != nil {
+			log.Print("cannot save audience counters")
+		}
+	}
+	go func() {
+		for range time.Tick(time.Second) {
+			flush()
+		}
+	}()
+
 	go func() {
 		for now := range time.Tick(time.Minute) {
 			if n := requests.Swap(0); n > 0 || len(streams) > 0 || sent.Load() > 0 || failed.Load() > 0 {
@@ -176,6 +201,17 @@ func main() {
 			mu.Unlock()
 		}
 	}()
-	s := http.Server{Addr: "127.0.0.1:18144", Handler: http.HandlerFunc(serve), MaxHeaderBytes: 16384, ReadTimeout: 5 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 30 * time.Second}
-	log.Fatal(s.ListenAndServe())
+	s := http.Server{ErrorLog: log.New(io.Discard, "", 0), Addr: "127.0.0.1:18144", Handler: http.HandlerFunc(serve), MaxHeaderBytes: 16384, ReadTimeout: 5 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 30 * time.Second}
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGTERM, os.Interrupt)
+	go func() {
+		if err := s.ListenAndServe(); err != http.ErrServerClosed {
+			log.Fatal("OTA listener failed")
+		}
+	}()
+	<-stop
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	s.Shutdown(ctx)
+	flush()
 }

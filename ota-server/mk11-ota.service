@@ -2,6 +2,8 @@
 Description=MK11 OTA download limits
 After=network.target
 [Service]
+StateDirectory=ota-quota
+StateDirectoryMode=0700
 DynamicUser=yes
 ExecStart=/usr/local/bin/mk11-ota
 Restart=on-failure

@@ -55,6 +55,7 @@ SHA-256 релизного PRX версии T57
 export OO_PS4_TOOLCHAIN=/absolute/path/to/PS4Toolchain
 export PS4_LD=ld.lld-18
 export PS4_CC=clang-18
+export MK11_TEST_PRX=/path/to/previous/mk11-offline.prx
 bash build.sh
 ```
 
@@ -62,10 +63,14 @@ bash build.sh
 
 ## Проверки для разработчиков
 
+Перед сборкой укажите в `MK11_TEST_PRX` путь к PRX предыдущего релиза с GitHub. Для сборки и подписи нужны Python с cryptography, компилятор C и Go 1.24+. Перед подписью проверки повторяются на новом PRX. Любая ошибка останавливает операцию.
+
+Для каждого OTA скопируйте списки `### EN` и `### RU` из [CHANGELOG.md](CHANGELOG.md) в notes.md и замените исправления. Выполните `python3 build-support/changelog.py 58 notes.md /path/to/mk11-offline.prx >release.md` с нужной версией и проверенным PRX. Сверьте дату UTC и хеш, включите журнал в коммит и используйте содержимое release.md без изменений для GitHub Release.
+
 Из корня репозитория можно проверить обработку рецептов и WebSocket на синтетических данных. Проверка OTA использует одноразовый тестовый ключ и временный каталог.
 
 ```sh
-python3 -m unittest tests.test_krypt_rules.KryptRules.test_failed_forge tests.test_krypt_rules.KryptRules.test_trades tests.test_ws_keepalive
+python3 -m unittest discover -s tests
 python3 native/ota/test.py /path/to/mk11-offline.prx
 (cd ota-server && GO111MODULE=off go test .)
 ```

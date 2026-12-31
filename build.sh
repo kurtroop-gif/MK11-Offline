@@ -2,6 +2,7 @@
 # Offline source build. Run from the repository root. No game installation or signing.
 set -euo pipefail
 export LC_ALL=C PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1
+python3 -B native/ota/preflight.py "${MK11_TEST_PRX:?Set MK11_TEST_PRX to a previous release PRX}"
 SDK=${OO_PS4_TOOLCHAIN:?Set OO_PS4_TOOLCHAIN to the directory containing link.x}
 LD=${PS4_LD:-ld.lld-18}
 CC=${PS4_CC:-clang}
