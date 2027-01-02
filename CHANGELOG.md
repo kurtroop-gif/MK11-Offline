@@ -1,5 +1,21 @@
 # Changelog / История изменений
 
+## v1.1.4 · 2027-01-02
+
+### EN
+
+- On startup, the plugin grants read access to the active profile for FTP backups. This also applies to existing profiles. Restart the game after updating, then close it completely before downloading `/data/mk11_offline/stable/profiles/<UID>/profile.db`.
+- Other processes with access to this path can now read the database. Only the owner has write permission. These permissions persist after rollback. Use FTP only on a trusted network.
+
+### RU
+
+- При открытии профиля плагин разрешает чтение базы для резервного копирования по FTP. Изменение действует и для существующих профилей. После обновления перезапустите игру, затем полностью закройте её и скачайте `/data/mk11_offline/stable/profiles/<UID>/profile.db`.
+- Другие процессы с доступом к этому пути смогут читать базу. Право записи остаётся у владельца. Права сохраняются после отката. Включайте FTP только в доверенной сети.
+
+SHA-256 `mk11-offline.prx`
+
+`70da9398c188307e1036b2cd59c34b273608cc587afc27b1bf4db3e1ba666ce0`
+
 ## v1.1.3 · 2027-01-02
 
 ### EN

@@ -1,12 +1,12 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# MK11 Offline · 1.1.3
+# MK11 Offline · 1.1.4
 
 Source code for an unofficial GoldHEN plugin that enables offline play in Mortal Kombat 11 on PS4 (CUSA11379). It targets game version 1.30 with the modified 1.31 package. This repository supports code review, local builds and contributions. It excludes the game, modified patch, DLC, saves and signing keys.
 
-**For players** — [How the plugin works, what it saves, how to disable OTA updates and how to remove the PRX](TRANSPARENCY.md) (in Russian). Version 1.1.3 restores Towers of Time reward cards, preserves level 3 gear XP and lets you remove augments for 1,000 Koins. If a slot looks out of date, reopen the character screen. [Release notes](CHANGELOG.md)
+**For players** — [How the plugin works, what it saves, how to disable OTA updates and how to remove the PRX](TRANSPARENCY.md) (in Russian). Version 1.1.4 allows read access to the active profile for FTP backups. Close the game completely before downloading. [Release notes](CHANGELOG.md)
 
-Older clients may display T10103 when installing 1.1.3. Restart the game after installation.
+Older clients may display T10104 when installing 1.1.4. Restart the game after installation.
 
 ## Verify an existing file
 
@@ -17,10 +17,10 @@ python3 build-support/verify.py /path/to/mk11-offline.prx
 python3 build-support/verify.py /path/to/mk11-offline.prx --ota /path/to/mk11.ota
 ```
 
-SHA-256 of the 1.1.3 release PRX
+SHA-256 of the 1.1.4 release PRX
 
 ```text
-eea75c67886db851d7a0f16c76bb2adddd81b0a8df91f0948b93c9492e234f61
+70da9398c188307e1036b2cd59c34b273608cc587afc27b1bf4db3e1ba666ce0
 ```
 
 ## Source map
@@ -34,7 +34,7 @@ eea75c67886db851d7a0f16c76bb2adddd81b0a8df91f0948b93c9492e234f61
 | [server](server) | Python reference implementation and source of build-time tables. The PRX runs without a separate Python server |
 | [ota-server](ota-server) | Go update server. Requires a trusted local proxy that overwrites X-OTA-IP. Host configuration and secrets are excluded |
 
-The native directory contains the final source files produced by the internal 1.1.3 generators. Numbers in filenames indicate when each component was introduced. Only headers used in the release build remain in native/diagnostics. The release excludes D55 and D56 network diagnostics.
+The native directory contains the final source files produced by the internal 1.1.4 generators. Numbers in filenames indicate when each component was introduced. Only headers used in the release build remain in native/diagnostics. The release excludes D55 and D56 network diagnostics.
 
 ## Build on Linux x86-64
 
@@ -51,7 +51,7 @@ Tested with Clang and LLD 18, GNU binutils, Bash, patch and Python 3.12. The [bu
 | logs/sequences/sequences.txt | TSV with the sequence GUID, first definition GUID and name |
 | runtime/PortalDefinitions.mko | Tower definitions for CUSA11379 1.30 |
 
-See [inputs.sha256](build-support/inputs.sha256) for the expected checksums. This repository does not yet include tools to extract the two TSV files from the game. Reproducing 1.1.3 byte for byte requires matching inputs. Keep game files and personal dumps out of issues.
+See [inputs.sha256](build-support/inputs.sha256) for the expected checksums. This repository does not yet include tools to extract the two TSV files from the game. Reproducing 1.1.4 byte for byte requires matching inputs. Keep game files and personal dumps out of issues.
 
 ```sh
 export OO_PS4_TOOLCHAIN=/absolute/path/to/PS4Toolchain
@@ -77,6 +77,6 @@ python3 native/ota/test.py /path/to/mk11-offline.prx
 (cd ota-server && GO111MODULE=off go test .)
 ```
 
-The OTA server requires Go with os.OpenRoot (1.24+). The plugin verifies signatures using the key in public.h. The stock 1.1.3 build rejects third-party packages signed with a different key.
+The OTA server requires Go with os.OpenRoot (1.24+). The plugin verifies signatures using the key in public.h. The stock 1.1.4 build rejects third-party packages signed with a different key.
 
 The [MIT License](LICENSE) covers the project’s own code. See [third-party notices](THIRD_PARTY_NOTICES.md) and [bug reporting guidelines](SECURITY.md). This project is independent of the game’s rights holders.

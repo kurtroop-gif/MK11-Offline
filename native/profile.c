@@ -82,6 +82,7 @@ void profile_close(void) {
 static int prepare(sqlite3_stmt **s,const char *sql) {
     return sqlite3_prepare_v2(db,sql,-1,s,NULL)==SQLITE_OK?0:-1;
 }
+#include "access76.h"
 int profile_open(uint32_t uid) {
     if (!uid) return -1;
     if (uid==owner && db) return 0;
@@ -114,6 +115,7 @@ int profile_open(uint32_t uid) {
         if(fd<0) return report("file","exclusive_create",errno,-1);
         if(close(fd)!=0) return report("file","close",errno,-1);
     }
+    readable76(ROOT,1); readable76(PROFILES,1); readable76(dir,1); readable76(path,0);
     sqlite3_vfs *v=sqlite3_vfs_find(NULL);
     if(!v || v->iVersion<3 || !v->xSetSystemCall) return report("vfs","unsupported",0,-1);
     int rc=v->xSetSystemCall(v,"stat",(sqlite3_syscall_ptr)stat23);
