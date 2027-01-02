@@ -87,7 +87,7 @@ static int event24(struct stream *s,Value req,time_t now) {
     }
     if(hit<0 || target.tag!=0x60) goto done;
     snprintf(key,sizeof key,"P%s_%d_%s",name,hit,event);
-    struct changes changes={.purchase=2};
+    struct changes changes={.purchase=2,.portal70=1};
     if(batch.count) {
         rc=503;
         if(header(&packet,0x60,1) || string(&packet,"rewards") ||
@@ -122,11 +122,13 @@ static int event24(struct stream *s,Value req,time_t now) {
         profile_free(record.p);
         record=wire33;
     }
+    Value wire70;
+    if(!decode(record.p,record.size,&wire70) || wire70.tag!=0x60) goto done;
     if(batch.count) {
-        struct completion26 ev={&record,key,score,rank};
+        struct completion26 ev={wire70,key,score,rank};
         if(result(s,&changes,&ev)) goto done;
-    } else if(put(s,kore_start,sizeof kore_start) || header(s,0x60,5) ||
-              put(s,record.p+2,record.size-2) || string(s,"persistentData") ||
+    } else if(put(s,kore_start,sizeof kore_start) || header(s,0x60,fields70(wire70)+1) ||
+              portal_fields70(s,wire70) || string(s,"persistentData") ||
               score_object24(s,key,score,rank) || put(s,kore_end,sizeof kore_end)) goto done;
     rc=200;
 done:

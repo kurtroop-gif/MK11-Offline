@@ -1,4 +1,4 @@
-"""Generate T67 protocol tables locally. No saved profiles are read."""
+"""Generate 1.1.3 protocol tables locally. No saved profiles are read."""
 import json
 from pathlib import Path
 from server import ag, customize, towers

@@ -58,20 +58,10 @@ static int checked_stat(const char *name,struct stat *st) {
     return rc;
 }
 static int report(const char *stage,const char *op,int err,int rc) {
-    int saved=errno;
-    static unsigned reports;
-    if (reports++<32) {
-        char line[192];
-        int ext=db?sqlite3_extended_errcode(db):0;
-        int os=db?sqlite3_system_errno(db):0;
-        snprintf(line,sizeof line,"PROFILE %s %s errno=%d rc=%d sqlite=%d os=%d\n",
-                 stage,op,err,rc,ext,os);
-        probe_log(line);
-    }
-    errno=saved;
+    (void)stage; (void)op; (void)err; (void)rc;
     return -1;
 }
-#include "diagnostics/identity23.h"
+#include "identity113.h"
 static int folder(const char *path,const char *stage) {
     if(mkdir(path,0700)<0 && errno!=EEXIST) return report(stage,"mkdir",errno,-1);
     struct stat st;
@@ -150,7 +140,8 @@ int profile_open(uint32_t uid) {
     stage="records";
     if(sqlite3_exec(db,"CREATE TABLE IF NOT EXISTS sockets63(id TEXT NOT NULL,slot INTEGER NOT NULL,type INTEGER NOT NULL,"
         "source TEXT UNIQUE,PRIMARY KEY(id,slot));"
-        "CREATE TABLE IF NOT EXISTS requests63(tx TEXT PRIMARY KEY COLLATE NOCASE,kind INTEGER NOT NULL,raw BLOB NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS requests63(tx TEXT PRIMARY KEY COLLATE NOCASE,kind INTEGER NOT NULL,raw BLOB NOT NULL);"
+        "CREATE TABLE IF NOT EXISTS recovered69(tx TEXT PRIMARY KEY COLLATE NOCASE,source TEXT NOT NULL)",
         NULL,NULL,NULL)!=SQLITE_OK) goto fail;
     if(sqlite3_exec(db,"CREATE TABLE IF NOT EXISTS boosts61(id TEXT NOT NULL PRIMARY KEY,handle TEXT NOT NULL,tx TEXT NOT NULL UNIQUE COLLATE NOCASE)",NULL,NULL,NULL)!=SQLITE_OK) goto fail;
     if(sqlite3_exec(db,"CREATE TABLE IF NOT EXISTS dlc46(slug TEXT PRIMARY KEY,license TEXT NOT NULL)",NULL,NULL,NULL)!=SQLITE_OK) goto fail;
@@ -384,15 +375,28 @@ static int event_prefix(struct stream *s,const struct changes *out) {
     return prefix41(s,out,1);
 }
 static int score_object24(struct stream *,const char *,int64_t,int64_t);
-struct completion26 { struct stream *record; const char *key; int64_t score,rank; };
+static unsigned fields70(Value portal) {
+    return portal.count-!!field(portal,"persistentData").tag;
+}
+static int portal_fields70(struct stream *s,Value portal) {
+    Cursor cur={portal.body,portal.end};
+    Value key,value;
+    while(next_value(&cur,&key)){
+        if(!next_value(&cur,&value)) return -1;
+        if(!same(key,"persistentData") && put(s,key.raw,value.end-key.raw)) return -1;
+    }
+    return cur.pos!=cur.end;
+}
+struct completion26 { Value record; const char *key; int64_t score,rank; };
 static int result(struct stream *s,struct changes *out,const struct completion26 *event) {
     if(!out->purchase && !out->reward)
         return put(s,kore_start,sizeof kore_start) || header(s,0x60,0) || put(s,kore_end,sizeof kore_end);
     if(header(s,0x60,2) || string(s,"body") || header(s,0x60,out->reward?2:1) || string(s,"response") ||
-       header(s,0x60,event?6:1) || string(s,"rewards")) return -1;
+       header(s,0x60,event?fields70(event->record)+3:1) || string(s,"rewards")) return -1;
     if(out->purchase) {
         if(inventory26(s,0,out,out->purchase)) return -1;
-        if(event && (put(s,event->record->p+2,event->record->size-2) ||
+        if(event && (string(s,"unlockedItems") || inventory26(s,0,out,out->purchase) ||
+           portal_fields70(s,event->record) ||
            string(s,"persistentData") || score_object24(s,event->key,event->score,event->rank))) return -1;
         if(!out->reward) return put(s,kore_end,sizeof kore_end);
     } else {
@@ -404,13 +408,14 @@ static int result(struct stream *s,struct changes *out,const struct completion26
         if(touched(s,out)) return -1;
     }
     uint32_t masks[PAGES41]={0};
-    int count=(out->pages || out->purchase==2)?pages41(masks):0;
+    int count=(out->pages || out->purchase==2)?pages41(masks,event?out->tx:NULL):0;
     if(count<0 || prefix41(s,out,1+!!count) || inventory26(s,0,out,0)) return -1;
     return (count && event41(s,masks,count)) || put(s,kore_end,sizeof kore_end);
 }
 #include "diagnostics/stats20.h"
 #include "boost61.inc"
 #include "socket63.inc"
+#include "recover69.inc"
 int profile_batch(uint32_t uid,int purchase,const void *body,size_t length,unsigned char **data,size_t *len,struct response26 *output) {
     if(!active19(uid)) return fail20("batch_owner");
     Value root;
@@ -451,7 +456,7 @@ int profile_batch(uint32_t uid,int purchase,const void *body,size_t length,unsig
     struct stream s={.out=output};
     time_t now=time(NULL);
     if(purchase==2) changes.purchase=2;
-    int status=purchase>=4?apply63(&s,root,&changes,purchase==5):purchase==3?apply61(&s,root,&changes):purchase==2?match_apply24(root,&changes,0):purchase?(now<0?503:apply_purchase(db,root,&changes,(uint32_t)(now/86400))):apply_krypt(db,root,&changes);
+    int status=purchase==7?recover69(&s,root,&changes):purchase>=4?apply63(&s,root,&changes,purchase==5):purchase==3?apply61(&s,root,&changes):purchase==2?match_apply24(root,&changes,0):purchase?(now<0?503:apply_purchase(db,root,&changes,(uint32_t)(now/86400))):apply_krypt(db,root,&changes);
     if(status==503) fail20(purchase?(now<0?"clock":"purchase"):"krypt");
     int sync40=!status && changes.fresh40 && pending40==uid;
     if(sync40 && refresh40(&changes)) status=503;

@@ -28,13 +28,20 @@ static const struct level61 *level61(Value item,int active) {
     }
     return NULL;
 }
+#define XP68 "1C9416514C9AC843AC5C7DAACB2EFFAE"
+static int64_t points59(const char *,const char *);
 static int promoted61(struct stream *s,Value item,const struct level61 *l) {
     struct sockets63 slots;
     if(read63(l->id,&slots)) return -1;
     Value data=field(item,"data"),k,v;
     Cursor cur={data.body,data.end};
-    if(put(s,item.raw,data.body-item.raw)) return -1;
+    int64_t xp=points59(l->id,l->third);
+    if(put(s,item.raw,data.raw-item.raw) ||
+       header(s,0x60,data.count+(xp && !field(data,"ChallengeUserData").tag))) return -1;
+    if(xp && (string(s,"ChallengeUserData") || header(s,0x60,1) ||
+              string(s,XP68) || number(s,xp))) return -1;
     while(next_value(&cur,&k) && next_value(&cur,&v)){
+        if(xp && same(k,"ChallengeUserData")) continue;
         if(put(s,k.raw,k.end-k.raw)) return -1;
         if(same(k,"ItemDefinitionHandle")) { if(string(s,l->third)) return -1; }
         else if(same(k,"SocketOverrides")) { if(number(s,slots.types)) return -1; }

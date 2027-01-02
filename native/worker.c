@@ -2,7 +2,7 @@
 #include <orbis/libkernel.h>
 #include "login.h"
 
-#define RELEASE42 67
+#define RELEASE42 10103
 #include "client43.h"
 static OrbisPthread worker;
 static int started;

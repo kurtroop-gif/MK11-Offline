@@ -27,3 +27,15 @@ static int refs63(const char *id) {
     sqlite3_finalize(q);
     return n;
 }
+
+static int owned113(const char *id) {
+    int refs=refs63(id);
+    if(refs) return refs;
+    sqlite3_stmt *q=NULL;
+    if(prepare(&q,"SELECT EXISTS(SELECT 1 FROM recovered69 WHERE source=?)")) return -1;
+    int found=-1;
+    if(!sqlite3_bind_text(q,1,id,-1,SQLITE_STATIC) && sqlite3_step(q)==SQLITE_ROW)
+        found=sqlite3_column_int(q,0);
+    sqlite3_finalize(q);
+    return found;
+}

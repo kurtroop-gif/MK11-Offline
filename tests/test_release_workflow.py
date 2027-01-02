@@ -44,3 +44,18 @@ class ReleaseWorkflow(unittest.TestCase):
             log.render(updated, 2, notes, 'b' * 64)
         with self.assertRaises(ValueError):
             log.render(history, 2, '### EN\n\n- Fix', digest)
+
+    def test_semantic_release(self):
+        self.assertEqual(log.ota_code('1.1.3'), 10103)
+        self.assertLess(log.ota_code('1.9.99'), log.ota_code('1.10.0'))
+        for bad in ('1.1', '1.1.100', '1.100.0', '1.01.3', 'v1.1.3'):
+            with self.assertRaises(ValueError):
+                log.ota_code(bad)
+        args = ('### EN\n\n- Fix\n\n### RU\n\n- Исправление', 'a'*64)
+        history = '# Changes\n\n## T67 · 2026-12-31\n\nOld\n'
+        updated, body = log.render(history, '1.1.3', *args)
+        self.assertTrue(body.startswith('## v1.1.3 · '))
+        self.assertIn('## T67 · ', updated)
+        self.assertEqual(log.render(updated, '1.1.3', *args), (updated, body))
+        with self.assertRaises(ValueError):
+            log.render(updated, '1.1.2', *args)

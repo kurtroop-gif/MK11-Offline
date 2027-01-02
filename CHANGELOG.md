@@ -1,5 +1,23 @@
 # Changelog / История изменений
 
+## v1.1.3 · 2027-01-02
+
+### EN
+
+- Towers of Time now shows the gold animation and reward cards after an event.
+- Level 3 gear keeps its XP. You can remove an augment for 1,000 Koins and equip it again. Reopen the character screen if a slot still shows its previous state.
+- Plugin releases now use major.minor.patch. Older OTA clients may display T10103 for 1.1.3. Restart the game after the update.
+
+### RU
+
+- После завершения события в Башнях времени снова появляются золотая анимация и карточки наград.
+- Снаряжение третьего уровня сохраняет опыт. Улучшение можно снять за 1 000 монет и установить снова. Если ячейка не обновилась, заново откройте меню персонажа.
+- Версии плагина теперь записываются в формате 1.1.3. Старый клиент OTA может показать T10103 при установке этой версии. После обновления перезапустите игру.
+
+SHA-256 `mk11-offline.prx`
+
+`eea75c67886db851d7a0f16c76bb2adddd81b0a8df91f0948b93c9492e234f61`
+
 ## T67 · 2026-12-31
 
 ### EN

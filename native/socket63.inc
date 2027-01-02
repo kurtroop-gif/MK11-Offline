@@ -2,6 +2,7 @@ static int balance63(const char *slug,int64_t *n) {
     sqlite3_stmt *q=NULL;
     if(prepare(&q,"SELECT coalesce(sum(amount),0) FROM (SELECT amount FROM increments WHERE slug=?1 "
        "UNION ALL SELECT amount FROM krypt_credits WHERE slug=?1 UNION ALL SELECT amount FROM krypt_deltas WHERE slug=?1 "
+       "UNION ALL SELECT -cost FROM krypt_purchases WHERE ?1='Exp_Koins' "
        "UNION ALL SELECT hearts FROM krypt_purchases WHERE ?1='Exp_BrutalityHearts')")) return -1;
     int ok=!sqlite3_bind_text(q,1,slug,-1,SQLITE_STATIC) && sqlite3_step(q)==SQLITE_ROW;
     if(ok) *n=sqlite3_column_int64(q,0);
@@ -9,16 +10,17 @@ static int balance63(const char *slug,int64_t *n) {
     return !ok;
 }
 struct source63 {char tx[192],slug[64],id[64];int pos,match;};
-static int source63(Value root,Value cost,int type,struct source63 *src) {
+static int source63(const char *bound,Value root,Value cost,int type,struct source63 *src) {
     char id[192],instance[33];
-    if(!copy_text(field(root,"source_hydra_id"),src->id,sizeof src->id) ||
+    if(bound) snprintf(src->id,sizeof src->id,"%s",bound);
+    if((!bound && !copy_text(field(root,"source_hydra_id"),src->id,sizeof src->id)) ||
        !copy_text(field(cost,"item_slug"),src->slug,sizeof src->slug)) return 422;
     const struct definition *def=definition(src->slug);
     if(!def || !same(field(field(cost,"item_data"),"ItemDefinitionHandle"),def->handle)) return 422;
     for(unsigned i=0;i<LEGACY67;i++){
         const struct legacy67 *c=legacy67+i;
         if(strcmp(c->id,src->id)) continue;
-        if(strcmp(c->slug,src->slug) || c->type!=type || refs63(src->id)!=1) return 422;
+        if(strcmp(c->slug,src->slug) || c->type!=type || (!bound && owned113(src->id)!=1)) return 422;
         src->match=1;
         return 0;
     }
@@ -48,7 +50,11 @@ static int source63(Value root,Value cost,int type,struct source63 *src) {
     return rc==SQLITE_DONE?422:status;
 }
 static int payload63(struct stream *s,Value item,const struct level61 *l,struct source63 *src,const char *money,int64_t balance) {
-    if(header(s,0x60,1) || string(s,"items") || header(s,0x50,2)) return -1;
+    if(header(s,0x60,1) || string(s,"items") || header(s,0x50,money && src->id[0]?3:2)) return -1;
+    if(money && src->id[0]){
+        if(currency(s,money,balance)) return -1;
+        money=NULL;
+    }
     if(money) return promoted61(s,item,l) || currency(s,money,balance);
     if(!src->match) return gear_row(s,src->tx,src->pos,src->slug) || promoted61(s,item,l);
     char instance[33];
@@ -79,7 +85,7 @@ static int apply63(struct stream *s,Value root,struct changes *out,int install) 
     Cursor list={items.body,items.end};
     if(!integer(field(data,"SocketOverrides"),&mask) || mask<0 || mask>255 ||
        items.tag!=0x50 || items.count!=2 || !next_value(&list,&ids[0]) || !next_value(&list,&ids[1])) return 422;
-    if(load61()) return 503;
+    if(load59()) return 503;
     const struct level61 *l=NULL;
     for(unsigned i=0;i<COUNT61;i++) if(unlocked61[i] && same(field(root,"target_hydra_id"),levels61[i].id)){l=levels61+i;break;}
     if(!l || !same(field(update,"hydra_id"),l->id) || !same(field(data,"ItemDefinitionHandle"),l->third) || !find61(l,&item)) return 422;
@@ -91,7 +97,7 @@ static int apply63(struct stream *s,Value root,struct changes *out,int install) 
     struct source63 src={0};
     if(install) {
         if(amount!=-1) return 422;
-        int err=source63(root,cost,type,&src);
+        int err=source63(NULL,root,cost,type,&src);
         if(err) return err;
         if(!same(ids[slot],src.id)) return 422;
     } else {

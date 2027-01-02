@@ -4,7 +4,7 @@ about: Describe a problem in MK11 Offline / Опишите проблему в M
 labels: bug
 ---
 
-**Plugin version / Версия плагина** (e.g. T57 / например, T57)
+**Plugin version / Версия плагина** (e.g. 1.1.3 / например, 1.1.3)
 
 **Game mode / Режим игры**
 - [ ] Krypt / Крипта

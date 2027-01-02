@@ -5,7 +5,8 @@ static int inventory26(struct stream *s,int kore,const struct changes *changes,i
     if(load59()) return -1;
     unsigned coins=0,groups=0;
     int compact=changes && !sale && changes->gears;
-    unsigned starters=sale || compact?0:STARTERS;
+    const char *tx=changes && changes->portal70?changes->tx:NULL;
+    unsigned starters=tx || sale || compact?0:STARTERS;
     int rc,page=-1;
     sqlite3_int64 mask=0;
     if(kore && put(s,kore_start,sizeof kore_start)) return -1;
@@ -16,27 +17,29 @@ static int inventory26(struct stream *s,int kore,const struct changes *changes,i
     if(prepare(&q,"SELECT slug,sum(amount) AS total FROM (SELECT slug,amount FROM increments "
         "UNION ALL SELECT slug,amount FROM krypt_credits UNION ALL SELECT slug,amount FROM krypt_deltas "
         "UNION ALL SELECT 'Exp_Koins',-cost FROM krypt_purchases "
-        "UNION ALL SELECT 'Exp_BrutalityHearts',hearts FROM krypt_purchases) GROUP BY slug "
+        "UNION ALL SELECT 'Exp_BrutalityHearts',hearts FROM krypt_purchases) "
+        "WHERE ?3=0 AND (?2 IS NULL OR slug IN (SELECT slug FROM increments WHERE tx=?2)) GROUP BY slug "
         "HAVING ?1 OR total!=0 OR slug IN ('Exp_Koins','Exp_SoulFragments','Exp_BrutalityHearts','Exp_PremiumCurrency') "
         "ORDER BY CASE slug WHEN 'Exp_Koins' THEN 0 WHEN 'Exp_SoulFragments' THEN 1 "
         "WHEN 'Exp_BrutalityHearts' THEN 2 ELSE 3 END,slug")) goto fail;
-    if(sqlite3_bind_int(q,1,compact || sale)!=SQLITE_OK) goto fail;
+    if(tx && sqlite3_bind_text(q,2,tx,-1,SQLITE_STATIC)) goto fail;
+    if(sqlite3_bind_int(q,3,tx && sale) || sqlite3_bind_int(q,1,compact || sale || tx)!=SQLITE_OK) goto fail;
     while((rc=sqlite3_step(q))==SQLITE_ROW) {
         if(currency(s,(const char *)sqlite3_column_text(q,0),sqlite3_column_int64(q,1))) goto fail;
         coins++;
     }
     if(rc!=SQLITE_DONE) goto fail;
     sqlite3_finalize(q); q=NULL;
-    if(sale!=1 && match_items24(s,&coins)) goto fail;
+    if(sale!=1 && match_items24(s,&coins,tx)) goto fail;
     if(compact) {
         if(current_gear(s,changes)) goto fail;
         coins+=(unsigned)changes->gears;
-    } else if(sale!=2 && stored_gear(s,sale,&coins)) goto fail;
+    } else if(!tx && sale!=2 && stored_gear(s,sale,&coins)) goto fail;
     if(starters && cosmetics46(s,&coins)) goto fail;
     if(starters) {
         for(unsigned i=0;i<LEGACY67;i++) {
             const struct legacy67 *c=legacy67+i;
-            int refs=refs63(c->id);
+            int refs=owned113(c->id);
             if(refs<0) goto fail;
             if(!refs) continue;
             char instance[33];
@@ -48,7 +51,9 @@ static int inventory26(struct stream *s,int kore,const struct changes *changes,i
     if(tag26(items,0x50,coins+starters) ||
        (starters && rows59(s,starter_rows,starter_rows+sizeof starter_rows))) goto fail;
     struct fragment26 *pages=NULL;
-    if(prepare(&q,"SELECT page,bit FROM krypt_unlocks UNION ALL SELECT page,bit FROM match_unlocks ORDER BY page")) goto fail;
+    if(prepare(&q,"SELECT page,bit FROM (SELECT page,bit FROM krypt_unlocks UNION ALL SELECT page,bit FROM match_unlocks) "
+                  "WHERE ?1 IS NULL OR page IN (SELECT page FROM match_unlocks WHERE tx=?1) ORDER BY page")) goto fail;
+    if(tx && sqlite3_bind_text(q,1,tx,-1,SQLITE_STATIC)) goto fail;
     while((rc=sqlite3_step(q))==SQLITE_ROW) {
         int current=sqlite3_column_int(q,0);
         if(current<0) goto fail;

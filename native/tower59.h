@@ -20,9 +20,16 @@ static int load59(void) {
             Value data=field(row,"item_data");
             int64_t value;
             char id[192],handle[33];
-            if(!integer(field(field(data,"ChallengeUserData"),XP59),&value) ||
-               !copy_text(field(row,"hydra_id"),id,sizeof id) || !id[0] ||
+            if(!copy_text(field(row,"hydra_id"),id,sizeof id) || !id[0] ||
                !copy_text(field(data,"ItemDefinitionHandle"),handle,sizeof handle) || strlen(handle)!=32) continue;
+            const char *key=XP59;
+            for(unsigned j=0;j<COUNT61;j++){
+                if(unlocked61[j] && !strcmp(id,levels61[j].id) && !strcmp(handle,levels61[j].third)){
+                    key=XP68;
+                    break;
+                }
+            }
+            if(!integer(field(field(data,"ChallengeUserData"),key),&value)) continue;
             unsigned i=0;
             while(i<used59 && (strcmp(progress59[i].id,id) || strcmp(progress59[i].handle,handle))) i++;
             if(i==used59) {

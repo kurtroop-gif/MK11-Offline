@@ -62,6 +62,7 @@ static int apply61(struct stream *s,Value root,struct changes *out) {
            sqlite3_bind_text(q,1,out->tx,-1,SQLITE_STATIC) || sqlite3_step(q)!=SQLITE_DONE) goto done;
         balance--;
     }
+    if(load59()) goto done;
     if(header(s,0x60,2) || string(s,"body") || header(s,0x60,2) || string(s,"response") ||
        header(s,0x60,1) || string(s,"rewards") || payload61(s,item,l,balance) ||
        prefix41(s,out,1) || payload61(s,item,l,balance) || put(s,kore_end,sizeof kore_end)) goto done;

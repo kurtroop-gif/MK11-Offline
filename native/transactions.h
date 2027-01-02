@@ -7,7 +7,7 @@ struct changes {
     char tx[129];
     Value user;
     unsigned bought34;
-    int reward,corrected,purchase,fresh40;
+    int reward,corrected,purchase,fresh40,portal70;
     int page[MAX_PAGES],pages;
     char gear[MAX_GEAR][129];
     int gears;

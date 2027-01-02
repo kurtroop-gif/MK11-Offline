@@ -14,6 +14,7 @@
 
 enum { CLIENTS=6, HEADER=8192, BODY=1048576, TTL=5 };
 struct conn {
+
     char buf[HEADER+1];
     size_t used, left, sent;
     int parsed, route, ag, status;
@@ -41,7 +42,7 @@ void mk_user(int state, uint32_t uid) {
 static uint32_t user(void) { return __atomic_load_n(&current,__ATOMIC_ACQUIRE); }
 void mk_stop(void) { __atomic_store_n(&stopping,1,__ATOMIC_RELEASE); }
 
-enum { UNKNOWN, PUBLIC, AUTH, ACCESS, LOGOUT, KRYPT, BATCH, PURCHASE, SHOP, ITEMS, DEFAULTS, REALTIME, PROFILE_PUT, STATS, MATCH24, CALENDAR24, PORTALS24, EVENTS24, COMPLETE24, UNLOCK31, ACTIVATE32, SUMMON37, INITIAL24, STARTERS24, CREATE24, UPDATE24, DELETE24, FETCH24, BOOST61, REROLL63, SOCKET63, CLEAR65 };
+enum { RANKS73=-1, UNKNOWN, PUBLIC, AUTH, ACCESS, LOGOUT, KRYPT, BATCH, PURCHASE, SHOP, ITEMS, DEFAULTS, REALTIME, PROFILE_PUT, STATS, MATCH24, CALENDAR24, PORTALS24, EVENTS24, COMPLETE24, UNLOCK31, ACTIVATE32, SUMMON37, INITIAL24, STARTERS24, CREATE24, UPDATE24, DELETE24, FETCH24, BOOST61, REROLL63, SOCKET63, CLEAR65, RECOVER69 };
 extern int custom24(uint32_t,int,int,const void *,size_t,unsigned char **,size_t *,struct response26 *);
 extern int towers24(uint32_t,int,int,const void *,size_t,unsigned char **,size_t *,struct response26 *);
 extern int stats20(uint32_t,const void *,size_t,unsigned char **,size_t *);
@@ -58,6 +59,9 @@ static int route(struct conn *c,char *request) {
     if (!strncmp(path,"http://",7)) {
         path=strchr(path+7,'/');
         if (!path) return UNKNOWN;
+    }
+    if(!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/inventory_recover_item")){
+        return RECOVER69;
     }
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/inventory_create_initial_inventory")) return INITIAL24;
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/inventory_update_initial_inventory")) return STARTERS24;
@@ -77,6 +81,7 @@ static int route(struct conn *c,char *request) {
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/portal_character_unlock_stage")) return UNLOCK31;
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/portal_character_activate")) return ACTIVATE32;
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/portal_key_activate")) return SUMMON37;
+    if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/portal_get_all_leaderboard_ranks")) return RANKS73;
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/portal_get_data")) return PORTALS24;
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/portal_event_completed")) return COMPLETE24;
     if (!strcmp(request,"POST") && !strcmp(path,"/ssc/invoke/portal_get_persistent_event_data")) return EVENTS24;
@@ -220,10 +225,10 @@ static int reply(struct conn *c,int code,uint16_t port) {
     if (!code) {
         code=200;
         switch(c->route) {
-        case CLEAR65: case REROLL63: case SOCKET63: case BOOST61: case MATCH24: case BATCH: case PURCHASE: case STATS:
+        case RECOVER69: case CLEAR65: case REROLL63: case SOCKET63: case BOOST61: case MATCH24: case BATCH: case PURCHASE: case STATS:
             if(!c->uid || c->uid!=user()) { probe_log("WRITE invalid UID\n"); code=503; }
             else if(c->route==STATS) code=stats20(c->uid,c->body,c->received,&c->extra,&c->length);
-            else code=profile_batch(c->uid,c->route==CLEAR65?6:c->route==REROLL63?4:c->route==SOCKET63?5:c->route==BOOST61?3:c->route==MATCH24?2:c->route==PURCHASE,c->body,c->received,&c->extra,&c->length,&c->output);
+            else code=profile_batch(c->uid,c->route==RECOVER69?7:c->route==CLEAR65?6:c->route==REROLL63?4:c->route==SOCKET63?5:c->route==BOOST61?3:c->route==MATCH24?2:c->route==PURCHASE,c->body,c->received,&c->extra,&c->length,&c->output);
             profile_free(c->body); c->body=NULL;
             break;
         case CALENDAR24: case PORTALS24: case EVENTS24: case COMPLETE24: case UNLOCK31: case ACTIVATE32: case SUMMON37:
@@ -269,6 +274,12 @@ static int reply(struct conn *c,int code,uint16_t port) {
             } else if (joined29() && active19(c->uid)) code=503;
             else if (profile_open(c->uid)) code=503;
             else access_body(&a,c->uid,port);
+            break;
+        case RANKS73:
+            if(!c->uid || c->uid!=user() || !active19(c->uid)) { code=503; break; }
+            if(c->kore) { map(&a,2); str(&a,"body"); map(&a,1); str(&a,"response"); }
+            emit(&a,0x50,0,NULL);
+            if(c->kore) { str(&a,"metadata"); map(&a,1); pair(&a,"msg","ONLINE_RESULT_SUCCESS"); }
             break;
         case PROFILE_PUT:
             if (c->uid!=user() || !active19(c->uid)) code=503;
@@ -351,13 +362,7 @@ static int step(struct conn *c,int fd,uint16_t port,time_t now) {
 }
 #include <sys/time.h>
 static int net_step(const char *op,int rc) {
-    if (rc<0) {
-        int err=errno;
-        char logline[120];
-        snprintf(logline,sizeof logline,"NET %s rc=%d errno=%d (0x%x)\n",op,rc,err,(unsigned)err);
-        probe_log(logline);
-        errno=err;
-    }
+    (void)op;
     return rc;
 }
 /* Poll drives I/O. Bound the wait if readiness changes before the call. */

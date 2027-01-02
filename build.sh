@@ -71,4 +71,4 @@ done
 test -s required.inc
 "$SDK/bin/linux/create-fself" -in=probe.elf -out=probe.oelf --lib=mk11-offline.prx --paid 0x3800000000000011
 echo "Output: $T/mk11-offline.prx"
-echo '07cd6b929fc98d015def8652b0a59ea7268df872d2e3ac41bb4cf7e0686e113e  mk11-offline.prx' |sha256sum -c -
+echo 'eea75c67886db851d7a0f16c76bb2adddd81b0a8df91f0948b93c9492e234f61  mk11-offline.prx' |sha256sum -c -

@@ -19,7 +19,7 @@ static void installed44(unsigned version) {
     OrbisNotificationRequest req={0};
     req.targetId=-1;
     snprintf(req.message,sizeof req.message,
-             "MK11 Offline: обновление T%u установлено. Перезапустите игру.",version);
+             "MK11 Offline: обновление %u.%u.%u установлено. Перезапустите игру.",version/10000,version/100%100,version%100);
     notify44(0,&req,sizeof req,0);
 }
 #define OTA_INSTALLED installed44
