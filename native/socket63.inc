@@ -39,7 +39,7 @@ static int source63(const char *bound,Value root,Value cost,int type,struct sour
         if(!tx || strlen(tx)>128) break;
         src->pos=sqlite3_column_int(q,1);
         src->match=sqlite3_column_int(q,2);
-        if(src->match) snprintf(id,sizeof id,"match_%s_%d",tx,src->pos);
+        if(src->match) { if(match_id79(tx,src->pos,def,id)) break; }
         else if(gear_ids(tx,src->pos,def,id,instance)) break;
         if(!strcmp(src->id,id)){
             snprintf(src->tx,sizeof src->tx,"%s",tx);

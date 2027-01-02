@@ -47,7 +47,7 @@ static int merge24(struct stream *s,Value base,Value patch,const char *ch) {
                     }
                 }
                 char ref47[192];
-                if(!*id && v.count && (!strcmp(name,"Skin") || !strncmp(name,"Gear",4))){
+                if(!*id && v.count && (!strcmp(name,"Skin") || !strncmp(name,"Gear",4) || !strcmp(name,"Icon"))){
                     int accepted=reference47(ch,name,v,ref47);
                     if(accepted<0) return 503;
                     if(accepted) id=ref47;

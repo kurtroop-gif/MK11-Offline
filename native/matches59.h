@@ -1,16 +1,17 @@
 /* Called inside an IMMEDIATE transaction, including response serialization. */
 static int match_items24(struct stream *s,unsigned *count,const char *tx) {
     sqlite3_stmt *q=NULL;
-    if(prepare(&q,"SELECT 'match_'||tx||'_'||position,slug,data FROM match_gear WHERE ?1 IS NULL OR tx=?1 ORDER BY rowid")) return -1;
+    if(prepare(&q,"SELECT tx,slug,data,position FROM match_gear WHERE ?1 IS NULL OR tx=?1 ORDER BY rowid")) return -1;
     if(tx && sqlite3_bind_text(q,1,tx,-1,SQLITE_STATIC)){sqlite3_finalize(q);return -1;}
     int rc;
     while((rc=sqlite3_step(q))==SQLITE_ROW) {
-        const char *id=(const char *)sqlite3_column_text(q,0);
+        char id[192];
         const char *slug=(const char *)sqlite3_column_text(q,1);
         int n=sqlite3_column_bytes(q,2);
         const struct definition *def=slug && !n?definition(slug):NULL;
         char instance[33];
-        if(!id || !slug || header(s,0x60,5+!!n+!!def) || string(s,"id") || string(s,id) ||
+        if(!slug || match_id79((const char *)sqlite3_column_text(q,0),sqlite3_column_int(q,3),def,id) ||
+           header(s,0x60,5+!!n+!!def) || string(s,"id") || string(s,id) ||
            string(s,"item_slug") || string(s,slug) || string(s,"count") || number(s,1) ||
            string(s,"server_data") || header(s,0x60,2) || string(s,"name") || string(s,slug) ||
            string(s,"type_class") || string(s,"unlockable") || string(s,"user_data") ||

@@ -29,13 +29,17 @@ static int reference47(const char *ch,const char *slot,Value value,char id[192])
     if(step!=SQLITE_DONE) return -1;
     if(prepare(&q,"SELECT tx,position,slug,0 FROM krypt_gear WHERE position!=0 OR tx NOT IN (SELECT 'store:'||tx FROM store_sales) "
                   "UNION ALL SELECT 'store:'||tx,0,slug,0 FROM store_sales "
-                  "UNION ALL SELECT 'match_'||tx||'_'||position,position,slug,1 FROM match_gear")) return -1;
+                  "UNION ALL SELECT tx,position,slug,CASE WHEN data IS NULL THEN 1 ELSE 2 END FROM match_gear")) return -1;
     int rc,found=0;
     while((rc=sqlite3_step(q))==SQLITE_ROW){
         const char *slug=(const char *)sqlite3_column_text(q,2);
         const char *tx=(const char *)sqlite3_column_text(q,0);
         if(!slug || !tx || !fits47(slug,ch,slot)) continue;
-        if(sqlite3_column_int(q,3)) found=!strcmp(id,tx);
+        if(sqlite3_column_int(q,3)) {
+            const struct definition *def=sqlite3_column_int(q,3)==1?definition(slug):NULL;
+            if(match_id79(tx,sqlite3_column_int(q,1),def,candidate)){found=-1;break;}
+            found=!strcmp(id,candidate);
+        }
         else{
             const struct definition *d=definition(slug);
             if(d && d->starter) continue;

@@ -1,4 +1,4 @@
-"""Offline verification of the published 1.1.4 PRX and optional signed bundle."""
+"""Offline verification of the published 1.1.5 PRX and optional signed bundle."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -15,8 +15,8 @@ args.add_argument('prx',type=Path)
 args.add_argument('--ota',type=Path)
 opts=args.parse_args()
 image=opts.prx.read_bytes()
-check(hashlib.sha256(image).hexdigest()=='70da9398c188307e1036b2cd59c34b273608cc587afc27b1bf4db3e1ba666ce0','PRX mismatch')
-print('1.1.4 SHA-256 OK')
+check(hashlib.sha256(image).hexdigest()=='b855aa2bc086ce2e2fe1e75c77120e369495cc9cfdac42ba29047ad32ca39ab6','PRX mismatch')
+print('1.1.5 SHA-256 OK')
 if opts.ota:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     keyfile=Path(__file__).resolve().parents[1]/'native/ota/public.h'
@@ -26,7 +26,7 @@ if opts.ota:
     check(len(raw)==len(image)+164,'Unexpected size')
     Ed25519PublicKey.from_public_bytes(key).verify(raw[100:164],raw[:100])
     product,version,size,expires,digest=struct.unpack('>24sIII64s',raw[:100])
-    check(product.rstrip(b'\0')==b'MK11-CUSA11379-131-OTA1' and version==10104,'Wrong target')
+    check(product.rstrip(b'\0')==b'MK11-CUSA11379-131-OTA1' and version==10105,'Wrong target')
     check(size==len(image) and raw[164:]==image and digest==hashlib.sha512(image).digest(),'Payload mismatch')
     print('Ed25519 signature and payload OK')
     check(expires>time.time(),'This signed package has expired')

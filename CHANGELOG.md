@@ -1,5 +1,21 @@
 # Changelog / История изменений
 
+## v1.1.5 · 2027-01-02
+
+### EN
+
+- Fixed Towers of Time rewards that appeared on cards but were missing from customization. The plugin now uses short inventory IDs for supported skins, gear, augments and style icons, including rewards already saved in your profile.
+- Restart the game after updating. If a preset still points to an old reward ID, select the item again and save the preset.
+
+### RU
+
+- Исправлена выдача наград Башен времени, которые появлялись на карточках, но оставались недоступны в настройках персонажа. Для поддерживаемых обликов, снаряжения, улучшений и значков стиля теперь используются короткие ID. Изменение действует и для наград, уже записанных в профиль.
+- После обновления перезапустите игру. Если в сохранённом стиле осталась ссылка на старый ID, выберите предмет заново и сохраните стиль.
+
+SHA-256 `mk11-offline.prx`
+
+`b855aa2bc086ce2e2fe1e75c77120e369495cc9cfdac42ba29047ad32ca39ab6`
+
 ## v1.1.4 · 2027-01-02
 
 ### EN

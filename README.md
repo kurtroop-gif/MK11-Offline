@@ -1,12 +1,12 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# MK11 Offline · 1.1.4
+# MK11 Offline · 1.1.5
 
 Source code for an unofficial GoldHEN plugin that enables offline play in Mortal Kombat 11 on PS4 (CUSA11379). It targets game version 1.30 with the modified 1.31 package. This repository supports code review, local builds and contributions. It excludes the game, modified patch, DLC, saves and signing keys.
 
-**For players** — [How the plugin works, what it saves, how to disable OTA updates and how to remove the PRX](TRANSPARENCY.md) (in Russian). Version 1.1.4 allows read access to the active profile for FTP backups. Close the game completely before downloading. [Release notes](CHANGELOG.md)
+**For players** — [How the plugin works, what it saves, how to disable OTA updates and how to remove the PRX](TRANSPARENCY.md) (in Russian). Version 1.1.5 fixes missing Towers of Time rewards, including items already saved in your profile. [Release notes](CHANGELOG.md)
 
-Older clients may display T10104 when installing 1.1.4. Restart the game after installation.
+Older clients may display T10105 when installing 1.1.5. Restart the game after installation.
 
 ## Verify an existing file
 
@@ -17,10 +17,10 @@ python3 build-support/verify.py /path/to/mk11-offline.prx
 python3 build-support/verify.py /path/to/mk11-offline.prx --ota /path/to/mk11.ota
 ```
 
-SHA-256 of the 1.1.4 release PRX
+SHA-256 of the 1.1.5 release PRX
 
 ```text
-70da9398c188307e1036b2cd59c34b273608cc587afc27b1bf4db3e1ba666ce0
+b855aa2bc086ce2e2fe1e75c77120e369495cc9cfdac42ba29047ad32ca39ab6
 ```
 
 ## Source map
@@ -34,7 +34,7 @@ SHA-256 of the 1.1.4 release PRX
 | [server](server) | Python reference implementation and source of build-time tables. The PRX runs without a separate Python server |
 | [ota-server](ota-server) | Go update server. Requires a trusted local proxy that overwrites X-OTA-IP. Host configuration and secrets are excluded |
 
-The native directory contains the final source files produced by the internal 1.1.4 generators. Numbers in filenames indicate when each component was introduced. Only headers used in the release build remain in native/diagnostics. The release excludes D55 and D56 network diagnostics.
+The native directory contains the final source files produced by the internal 1.1.5 generators. Numbers in filenames indicate when each component was introduced. Only headers used in the release build remain in native/diagnostics. The release excludes D55 and D56 network diagnostics.
 
 ## Build on Linux x86-64
 
@@ -51,7 +51,7 @@ Tested with Clang and LLD 18, GNU binutils, Bash, patch and Python 3.12. The [bu
 | logs/sequences/sequences.txt | TSV with the sequence GUID, first definition GUID and name |
 | runtime/PortalDefinitions.mko | Tower definitions for CUSA11379 1.30 |
 
-See [inputs.sha256](build-support/inputs.sha256) for the expected checksums. This repository does not yet include tools to extract the two TSV files from the game. Reproducing 1.1.4 byte for byte requires matching inputs. Keep game files and personal dumps out of issues.
+See [inputs.sha256](build-support/inputs.sha256) for the expected checksums. This repository does not yet include tools to extract the two TSV files from the game. Reproducing 1.1.5 byte for byte requires matching inputs. Keep game files and personal dumps out of issues.
 
 ```sh
 export OO_PS4_TOOLCHAIN=/absolute/path/to/PS4Toolchain
@@ -67,7 +67,7 @@ The build prints the PRX path and checks its SHA-256 digest. Other tool versions
 
 Before building, set `MK11_TEST_PRX` to a previous release downloaded from GitHub. Building and signing require Python with cryptography, a C compiler and Go 1.24+. Signing repeats the checks on the candidate. Any failed check stops the operation.
 
-For each OTA release, copy the `### EN` and `### RU` bullet lists from [CHANGELOG.md](CHANGELOG.md) into a notes file and replace the fixes. Run `python3 build-support/changelog.py 1.1.4 notes.md /path/to/mk11-offline.prx >release.md` with the actual version and verified PRX. Review the UTC date and checksum, commit the changelog and use the exact contents of release.md for GitHub Release.
+For each OTA release, copy the `### EN` and `### RU` bullet lists from [CHANGELOG.md](CHANGELOG.md) into a notes file and replace the fixes. Run `python3 build-support/changelog.py 1.1.5 notes.md /path/to/mk11-offline.prx >release.md` with the actual version and verified PRX. Review the UTC date and checksum, commit the changelog and use the exact contents of release.md for GitHub Release.
 
 Run these commands from the repository root. The recipe and WebSocket checks use synthetic data. The OTA check uses a disposable test key and a temporary directory.
 
@@ -77,6 +77,6 @@ python3 native/ota/test.py /path/to/mk11-offline.prx
 (cd ota-server && GO111MODULE=off go test .)
 ```
 
-The OTA server requires Go with os.OpenRoot (1.24+). The plugin verifies signatures using the key in public.h. The stock 1.1.4 build rejects third-party packages signed with a different key.
+The OTA server requires Go with os.OpenRoot (1.24+). The plugin verifies signatures using the key in public.h. The stock 1.1.5 build rejects third-party packages signed with a different key.
 
 The [MIT License](LICENSE) covers the project’s own code. See [third-party notices](THIRD_PARTY_NOTICES.md) and [bug reporting guidelines](SECURITY.md). This project is independent of the game’s rights holders.

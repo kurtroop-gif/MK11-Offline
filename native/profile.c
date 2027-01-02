@@ -20,6 +20,15 @@
 #define LOCK17_ADAPTER_ONLY
 #include "lock_stable.h"
 static sqlite3 *db;
+static int match_id79(const char *tx,int pos,const struct definition *def,char id[192]) {
+    if(!tx || pos<0) return -1;
+    if(def && def->shortened) {
+        char instance[33];
+        return gear_ids(tx,pos,def,id,instance);
+    }
+    int n=snprintf(id,192,"match_%s_%d",tx,pos);
+    return n<0 || n>=192;
+}
 static uint32_t owner, pending40;
 static uint32_t parked;
 int active19(uint32_t uid) { return uid && db && owner==uid; }

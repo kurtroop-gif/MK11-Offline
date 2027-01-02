@@ -1,4 +1,4 @@
-"""Generate 1.1.4 protocol tables locally. No saved profiles are read."""
+"""Generate 1.1.5 protocol tables locally. No saved profiles are read."""
 import json
 from pathlib import Path
 from server import ag, customize, towers
@@ -19,15 +19,11 @@ with (out / 'slots.inc').open('w') as f:
             print('{'+','.join(json.dumps(x or '') for x in
                   (char, slug, item, inv['slots'][item]))+'},', file=f)
 owners = {**customize.KRYPT_SLOT_OWNERS, **customize.PS4_EQUIPMENT_OWNERS}
-with (out / 'owners47.inc').open('w') as f:
-    for slug, (char, slot) in sorted(owners.items()):
-        if slot in ('GearA', 'GearB', 'GearC', 'Skin'):
-            print('{"%s","%s","%s"},' % (slug, char, slot), file=f)
-
 # Derive equipment and augment tables from local inputs.
 import hashlib
 import re
 
+icons = {}
 items = {}
 colors = ['Green', 'Orange', 'White', 'Blue', 'Red']
 types = {}
@@ -35,6 +31,8 @@ for line in Path('logs/ps4_items.txt').read_text().splitlines():
     row = line.split('\t')
     if len(row) == 4 and re.fullmatch('[A-F0-9]{32}', row[0]):
         items[row[1]] = row[0]
+        if re.fullmatch('[A-Z0-9]{3}', row[2]) and row[3].startswith('Slot_'+row[2]+'_Icon_Style'):
+            icons[row[0]] = row[2]
         if row[3] in ['Socket_'+c for c in colors]:
             types[row[0]] = 1 + colors.index(row[3][7:])
 seq = {}
@@ -43,9 +41,16 @@ augments = {}
 for line in Path('logs/sequences/sequences.txt').read_text().splitlines():
     slug, handle, name = line.split('\t')
     seq[slug] = name
+    if handle in icons:
+        owners[slug] = (icons[handle], 'Icon')
     if handle in types:
         catalog[slug] = types[handle]
         augments[name] = slug
+with (out / 'owners47.inc').open('w') as f:
+    for slug, (char, slot) in sorted(owners.items()):
+        if slot in ('GearA', 'GearB', 'GearC', 'Skin', 'Icon'):
+            print('{"%s","%s","%s"},' % (slug, char, slot), file=f)
+
 with (out/'levels61.inc').open('w') as f:
     for char, slug, ident in re.findall(r'\{"([A-Z0-9]+)","([0-9A-F]{32})","([0-9A-F]{24})","Gear[ABC]"\}', (out/'slots.inc').read_text()):
         name = seq.get(slug, '')
